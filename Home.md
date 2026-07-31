@@ -1,62 +1,179 @@
-# CustomHitboxLib
+# Datapack Guide
 
-**Break free from the vanilla square.**
-
-CustomHitboxLib is a Forge 1.20.1 library mod that adds full **multipart entity hitbox** support to any living entity. Just like the vanilla Ender Dragon, any entity can now have multiple independent collision parts with their own size, position, and behavior.
+CustomHitboxLib supports full datapack configuration. Define custom entity parts in JSON without writing any code.
 
 ---
 
-## Features
+## Folder Structure
 
-- **Any entity, any shape** -- Attach any number of sub-hitboxes to any `LivingEntity`
-- **Datapack support** -- Configure parts via JSON, no code required. Live-reload with `/reload`
-- **Developer API** -- Full Java API with built-in positioners, helper methods, and the `ICustomMultipart` interface
-- **Smart collision** -- Parts independently control block collision, entity pushing, suffocation, and pick targeting
-- **AI integration** -- Mob pathfinding and navigation automatically account for custom part positions
-- **Rotation safety** -- Head-body angle limited to 75 degrees; parts can't clip into blocks when the entity rotates (head, body, or pitch)
-- **Damage forwarding** -- Hitting any part deals damage to the parent entity, no double-hits
-- **Client rendering** -- Green wireframe hitboxes shown in F3+B debug mode, crosshair targeting of individual parts
+Datapacks go in your world's `datapacks/` folder. Part definitions live in `data/<namespace>/custom_parts/`:
 
----
-
-## Quick Start
-
-### For Players (Datapack)
-
-1. Create a datapack with a `data/<namespace>/custom_parts/` folder
-2. Add a JSON file defining your parts (see [Datapack Guide](Datapack-Guide.md))
-3. Drop it in your world's `datapacks/` folder or server's `world/datapacks/`
-4. Run `/reload`
-
-### For Mod Developers (Java API)
-
-1. Add CustomHitboxLib as a dependency in your `build.gradle`
-2. Use `MultipartHelper.addPart()` or `ICustomMultipart.addCustomPart()` to define parts
-3. See [Java API](Java-API.md) for full documentation
+```
+my_datapack/
+  pack.mcmeta
+  data/
+    mymod/
+      custom_parts/
+        zombie_wings.json
+        skeleton_shield.json
+```
 
 ---
 
-## Links
+## pack.mcmeta
 
-- [Getting Started](Getting-Started.md) -- Installation and setup
-- [Datapack Guide](Datapack-Guide.md) -- JSON configuration reference
-- [Java API](Java-API.md) -- Developer documentation
-- [Examples](Examples.md) -- Code and datapack examples
-- [FAQ](FAQ.md) -- Common questions
+Every datapack needs a `pack.mcmeta`:
 
----
-
-## Requirements
-
-| Dependency | Version |
-|---|---|
-| Minecraft | 1.20.1 |
-| Forge | 47.4.10+ |
-| Java | 17 |
-| Sides | Client + Server (required on both) |
+```json
+{
+  "pack": {
+    "pack_format": 15,
+    "description": "Custom hitboxes for entities"
+  }
+}
+```
 
 ---
 
-## License
+## JSON Format
 
-MIT License -- free to use, modify, and redistribute in any modpack or project.
+Each JSON file defines parts for one or more entity types. The file can be a single object or an array of objects.
+
+### Simple Format (single entity)
+
+```json
+{
+  "id": "minecraft:zombie",
+  "parts": [
+    {
+      "name": "left_wing",
+      "width": 1.5,
+      "height": 0.5,
+      "offset": [1.0, 1.0, -0.2]
+    }
+  ]
+}
+```
+
+### Selector Format (advanced matching)
+
+```json
+{
+  "selector": {
+    "id": "minecraft:zombie",
+    "nbt": "Health:20.0"
+  },
+  "main_hitbox_pickable": false,
+  "parts": [
+    {
+      "name": "armored_shield",
+      "width": 2.0,
+      "height": 2.0,
+      "offset": [0, 0, 0],
+      "collision": true,
+      "pushable": true
+    }
+  ]
+}
+```
+
+### Array Format (multiple entities in one file)
+
+```json
+[
+  {
+    "id": "minecraft:zombie",
+    "parts": [
+      { "name": "left_wing", "width": 1.5, "height": 0.5, "offset": [1.0, 1.0, -0.2] }
+    ]
+  },
+  {
+    "id": "minecraft:skeleton",
+    "parts": [
+      { "name": "shield", "width": 1.0, "height": 1.8, "offset": [0, 0, -0.5] }
+    ]
+  }
+]
+```
+
+---
+
+## Root Fields
+
+| Field | Required | Default | Description |
+|---|---|---|---|
+| `id` | One of `id` or `selector` | -- | Entity type ID (e.g. `minecraft:zombie`) |
+| `selector` | Alternative to `id` | -- | Object with `id` and/or `nbt` subfields |
+| `nbt` | No | -- | NBT string to match (e.g. `"Health:20.0"`) |
+| `main_hitbox_pickable` | No | `true` | Can the player target the main hitbox |
+| `main_hitbox_pushable` | No | `true` | Does the main hitbox push entities |
+| `main_hitbox_collision` | No | `true` | Does the main hitbox collide with blocks |
+| `parts` | Yes | -- | Array of part definitions |
+
+---
+
+## Part Fields
+
+Each entry in the `parts` array:
+
+| Field | Required | Default | Description |
+|---|---|---|---|
+| `name` | Yes | -- | Unique name for the part |
+| `width` | Yes | -- | Hitbox width in blocks |
+| `height` | Yes | -- | Hitbox height in blocks |
+| `offset` | No | `[0, 0, 0]` | `[x, y, z]` offset from entity origin (world-relative, does not rotate) |
+| `pickable` | No | `true` | Can the player target this part |
+| `pushable` | No | `false` | Does this part push other entities |
+| `collision` | No | `false` | Does this part collide with blocks |
+| `suffocate` | No | `false` | Does this part cause suffocation damage inside blocks |
+
+---
+
+## Reloading
+
+After editing your datapack, run:
+
+```
+/reload
+```
+
+Parts update on all entities immediately. No restart required.
+
+---
+
+## Example
+
+A zombie with wings:
+
+```json
+{
+  "id": "minecraft:zombie",
+  "main_hitbox_pickable": true,
+  "main_hitbox_pushable": true,
+  "main_hitbox_collision": true,
+  "parts": [
+    {
+      "name": "left_wing",
+      "width": 1.5,
+      "height": 0.5,
+      "offset": [1.0, 1.0, -0.2],
+      "pickable": true,
+      "pushable": false,
+      "collision": false,
+      "suffocate": false
+    },
+    {
+      "name": "right_wing",
+      "width": 1.5,
+      "height": 0.5,
+      "offset": [-1.0, 1.50, -0.2],
+      "pickable": true,
+      "pushable": false,
+      "collision": false,
+      "suffocate": false
+    }
+  ]
+}
+```
+
+See [Examples](Examples.md) for more.
