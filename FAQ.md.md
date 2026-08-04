@@ -36,7 +36,7 @@ In your world's `datapacks/` folder. On a server, this is usually `world/datapac
 
 ### How do I update parts after editing my datapack?
 
-Run `/reload` in-game. Parts update on all entities immediately.
+Run `/reload` in-game. Note: `/reload` updates the datapack configuration, but existing entities may not reflect changes until they are reloaded (rejoin the world). New entities spawned after `/reload` will use the updated configuration.
 
 ### Can I apply parts to specific entities only?
 
