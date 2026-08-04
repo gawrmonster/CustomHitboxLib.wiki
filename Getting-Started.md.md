@@ -18,7 +18,7 @@ repositories {
 }
 
 dependencies {
-    implementation fg.deobf("com.gawrmonster:customhitboxlib:1.0.0")
+    implementation fg.deobf("com.gawrmonster:customhitboxlib:1.3.0")
 }
 ```
 
@@ -30,7 +30,7 @@ repositories {
 }
 
 dependencies {
-    implementation "com.gawrmonster:customhitboxlib:1.0.0"
+    implementation "com.gawrmonster:customhitboxlib:2.0.0"
 }
 ```
 
